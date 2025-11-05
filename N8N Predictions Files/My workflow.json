@@ -1,0 +1,167 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        80
+      ],
+      "id": "15de6662-556f-401d-a1f2-ebffd89683e7",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://v3.football.api-sports.io/fixtures",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ DateTime.now().toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-key",
+              "value": "fbf93e822a5cb836c5f1515670df7bf1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        32,
+        160
+      ],
+      "id": "d91d760d-10f2-47dd-82e8-7e4f3f8f5d9d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "response",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -176
+      ],
+      "id": "cd24e542-fe7f-4084-b97d-c84ddadfa713",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO fixtures (\n    fixture_id, league_id, league_name, league_logo, league_flag, league_country,\n    match_date_utc, home_team_name, away_team_name, score_halftime_home, score_halftime_away, \n    score_fulltime_home, score_fulltime_away, match_status_long, match_status_short, match_elapsed_minutes\n) VALUES (\n    {{ $json.fixture.id }}, {{ $json.league.id }},\n    '{{ $json.league.name.replace(/'/g, \"''\") }}', '{{ $json.league.logo.replace(/'/g, \"''\") }}', \n    '{{ $json.league.flag.replace(/'/g, \"''\") }}', '{{ $json.league.country.replace(/'/g, \"''\") }}', -- Dodana wartość\n    '{{ $json.fixture.date }}',\n    '{{ $json.teams.home.name.replace(/'/g, \"''\") }}', '{{ $json.teams.away.name.replace(/'/g, \"''\") }}',\n    {{ $json.score.halftime.home ?? 0 }}, {{ $json.score.halftime.away ?? 0 }},\n    {{ $json.goals.home ?? 0 }}, {{ $json.goals.away ?? 0 }},\n    '{{ $json.fixture.status.long.replace(/'/g, \"''\") }}', '{{ $json.fixture.status.short.replace(/'/g, \"''\") }}',\n    {{ $json.fixture.status.elapsed }}\n)\nON CONFLICT (fixture_id)\nDO UPDATE SET\n    league_logo = EXCLUDED.league_logo,\n    league_flag = EXCLUDED.league_flag,\n    match_status_long = EXCLUDED.match_status_long,\n    match_status_short = EXCLUDED.match_status_short,\n    match_elapsed_minutes = EXCLUDED.match_elapsed_minutes,\n    score_halftime_home = EXCLUDED.score_halftime_home,\n    score_halftime_away = EXCLUDED.score_halftime_away,\n    score_fulltime_home = EXCLUDED.score_fulltime_home,\n    score_fulltime_away = EXCLUDED.score_fulltime_away,\n    league_country = EXCLUDED.league_country,\n    created_at = NOW();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        160
+      ],
+      "id": "13be493e-017c-4550-8303-1d967e5ca72b",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "OSrD6ZgxE8bNaq0c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "TRUNCATE TABLE fixtures;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -208,
+        112
+      ],
+      "id": "775b2916-95e8-4b76-98f3-2f41618aaba7",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "OSrD6ZgxE8bNaq0c",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        []
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fe0a682a-7802-4115-a433-3815e0ca0cb3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "539d820074f80a11b3a65f7b1041e801eab3a4b1e190ab96f88851223dc7dfc9"
+  },
+  "id": "1pI31QMUHCquKIRE",
+  "tags": []
+}

@@ -1,0 +1,158 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "predykcja-gemini",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        -432
+      ],
+      "id": "ae680cfb-f905-4549-b197-5e3985eb3a3e",
+      "name": "Webhook",
+      "webhookId": "b134d13c-3f6c-4721-9ff4-4e13a4b26dec"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT home_team_name, away_team_name FROM fixtures WHERE fixture_id = {{ $json.query.id }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        16,
+        -336
+      ],
+      "id": "51a31678-fb04-4ae8-9a6e-1c618f14fa4f",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "OSrD6ZgxE8bNaq0c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Jesteś analitykiem sportowym. Przygotuj krótką, zwięzłą predykcję dla meczu piłkarskiego pomiędzy{{ $json.home_team_name }} a {{ $json.away_team_name }}. Przeanalizuj ich prawdopodobną formę i wskaż przewidywany wynik. Odpowiedz zwięźle, w maksymalnie 3-4 zdaniach. Mów po polsku."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        352,
+        -432
+      ],
+      "id": "8b6320b4-d463-4ccd-93cf-072dc67fb83b",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "LxJskUrdIxgMhXXW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        -160
+      ],
+      "id": "6093b605-7dde-4322-95b4-4c7fb66b690c",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pobierz dane z poprzedniego węzła (Gemini)\nconst geminiNodeOutput = items[0].json;\n\n// Wyciągnij sam tekst predykcji ze skomplikowanej struktury\nconst predictionText = geminiNodeOutput.content.parts[0].text;\n\n// Zabezpiecz tekst przed cudzysłowami, na wszelki wypadek\nconst escapedText = predictionText.replace(/\"/g, '\\\\\"');\n\n// Stwórz finalny, prosty obiekt JSON\nconst finalObject = {\n  prediction: escapedText\n};\n\n// Zwróć ten obiekt w formacie wymaganym przez n8n\nreturn [\n  {\n    json: finalObject\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        -128
+      ],
+      "id": "1bd4e2bd-71c9-415e-afbf-e2ea40b66f72",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0c9fc897-f313-4976-a760-d7d277693322",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "539d820074f80a11b3a65f7b1041e801eab3a4b1e190ab96f88851223dc7dfc9"
+  },
+  "id": "CeAJbCjkpYMOTVyX",
+  "tags": []
+}

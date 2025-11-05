@@ -1,0 +1,92 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "mecze-live",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -256
+      ],
+      "id": "2029be5c-7dcf-400a-9ea3-516645e7e21e",
+      "name": "Webhook",
+      "webhookId": "b2134a36-037a-46f3-b78f-ee576f67f1cc"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    fixture_id,\n    match_date_utc,\n    home_team_name,\n    away_team_name,\n    score_fulltime_home,\n    score_fulltime_away,\n    match_status_long,\n    match_status_short,\n    league_name,\n    league_logo,\n    league_flag,\n    league_country,\n    match_elapsed_minutes\nFROM fixtures\nWHERE\n    -- Pobieramy mecze na żywo ORAZ te, które się jeszcze nie zaczęły ('NS')\n    match_status_short IN ('NS', 'TBD', 'PST', '1H', 'HT', '2H', 'ET')\n    -- I odrzucamy \"zablokowane\" mecze ze statusem NS z przeszłości\n    AND NOT (match_status_short = 'NS' AND match_date_utc < NOW() - INTERVAL '2 hours')\nORDER BY\n    league_name, match_date_utc;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        192,
+        144
+      ],
+      "id": "b463ec86-3505-4657-97cd-f0202c949174",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "OSrD6ZgxE8bNaq0c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        400,
+        -208
+      ],
+      "id": "5bad0605-91d8-4c3d-8f58-f6aad79de993",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "21607563-2090-4899-b0ff-c37580a19026",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "539d820074f80a11b3a65f7b1041e801eab3a4b1e190ab96f88851223dc7dfc9"
+  },
+  "id": "obtYbocL0hY4FLCu",
+  "tags": []
+}
